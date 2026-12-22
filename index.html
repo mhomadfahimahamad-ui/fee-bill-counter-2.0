@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fee Bill Counter | Salim Ahmad</title>
+<style>
+:root{--navy:#102a43;--blue:#1769aa;--light:#eef5fb;--ink:#243b53;--muted:#627d98;--line:#d9e2ec;--green:#16845b;--red:#c0392b}
+*{box-sizing:border-box}body{margin:0;background:#f4f7fb;color:var(--ink);font:15px/1.5 Arial, sans-serif}
+header{background:linear-gradient(120deg,#102a43,#1769aa);color:white;padding:26px 20px}
+.wrap{max-width:1150px;margin:auto}header h1{margin:0;font-size:27px}header p{margin:6px 0 0;color:#d9eaf7}
+main{max-width:1150px;margin:22px auto;padding:0 16px}
+.card{background:white;border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px;box-shadow:0 4px 14px #102a4308}
+h2{font-size:18px;margin:0 0 12px}.sub{color:var(--muted);font-size:13px}
+.uploadbox{border:2px dashed #9fbad0;border-radius:12px;background:#f8fbfe;padding:22px;text-align:center}
+input[type=file]{max-width:100%;margin:10px 0}button,.btn{border:0;border-radius:9px;padding:10px 15px;background:var(--blue);color:white;font-weight:700;cursor:pointer}
+button:hover,.btn:hover{filter:brightness(.94)}button.secondary{background:#e8f0f7;color:var(--navy)}button.active{background:var(--navy);outline:2px solid #8db9db}
+button:disabled{opacity:.45;cursor:not-allowed}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.controls{display:flex;gap:12px;align-items:end;flex-wrap:wrap}
+label{display:block;font-size:13px;font-weight:700;color:var(--muted);margin-bottom:4px}
+input[type=date],input[type=search]{padding:10px;border:1px solid var(--line);border-radius:8px;color:var(--ink);background:white}
+.statgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.stat{background:var(--light);border-radius:11px;padding:14px}.stat strong{display:block;font-size:25px;color:var(--navy)}.stat span{font-size:12px;color:var(--muted)}
+.tablewrap{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:560px}th,td{text-align:left;padding:11px 10px;border-bottom:1px solid var(--line)}th{background:#f4f8fb;color:#486581;font-size:12px;text-transform:uppercase;letter-spacing:.04em}td.num{text-align:center;font-weight:700}tr:last-child td{border-bottom:0}
+.pill{display:inline-block;padding:3px 8px;border-radius:20px;background:#e8f3fb;color:#145487;font-size:12px;font-weight:700}
+.note{font-size:13px;color:var(--muted)}.status{margin-top:10px;font-size:13px}.error{color:var(--red)}.success{color:var(--green)}
+.empty{text-align:center;color:var(--muted);padding:28px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:22px}
+@media(max-width:720px){header h1{font-size:22px}.statgrid{grid-template-columns:repeat(2,1fr)}.card{padding:14px}.controls>*{flex:1 1 130px}}
+@media print{body{background:white}header{background:white;color:#102a43;padding:8px 0}header p{color:#486581}.no-print{display:none!important}.card{box-shadow:none;break-inside:avoid}main{margin:0;max-width:none;padding:0}.stat{border:1px solid #ddd}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>Fee Bill Counter</h1><p>WhatsApp export se company-wise aur employee-wise automatic counting</p></div></header>
+<main>
+<section class="card no-print">
+  <h2>1. WhatsApp Chat Export Upload</h2>
+  <div class="uploadbox">
+    <div><strong>Apni WhatsApp chat ki .TXT file select karein</strong></div>
+    <input id="fileInput" type="file" accept=".txt,text/plain">
+    <div><button id="demoBtn" class="secondary" type="button">Demo data load karein</button></div>
+    <div id="status" class="status">File aapke browser mein hi process hogi. Chat kisi server par upload nahi hoti.</div>
+  </div>
+</section>
+
+<section class="card">
+  <h2>2. Company Filter</h2>
+  <div class="filters" id="companyFilters">
+    <button class="active" data-company="ALL">ALL COMPANIES</button>
+    <button class="secondary" data-company="NIA">NIA</button>
+    <button class="secondary" data-company="NIC">NIC</button>
+    <button class="secondary" data-company="OIC">OIC</button>
+    <button class="secondary" data-company="USGI">USGI</button>
+    <button class="secondary" data-company="QBE">QBE</button>
+    <button class="secondary" data-company="OTHER">OTHER</button>
+  </div>
+  <div class="controls no-print">
+    <div><label for="fromDate">From date</label><input type="date" id="fromDate"></div>
+    <div><label for="toDate">To date</label><input type="date" id="toDate"></div>
+    <div><label for="employeeSearch">Search employee</label><input type="search" id="employeeSearch" placeholder="Employee name..."></div>
+    <button class="secondary" id="clearFilters">Clear filters</button>
+  </div>
+  <p class="note">Date filter optional hai. Ek hi din ki report ke liye From aur To dono mein wahi date select karein.</p>
+</section>
+
+<section class="card">
+  <h2>3. Summary</h2>
+  <div class="statgrid">
+    <div class="stat"><strong id="totalBills">0</strong><span>Total fee bills</span></div>
+    <div class="stat"><strong id="totalEmployees">0</strong><span>Employees</span></div>
+    <div class="stat"><strong id="topEmployee">—</strong><span>Top bill collector</span></div>
+    <div class="stat"><strong id="selectedCompany">All</strong><span>Selected company</span></div>
+  </div>
+</section>
+
+<section class="card">
+  <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap">
+    <div><h2 style="margin-bottom:2px">4. Employee-wise Fee Bill Report</h2><div class="sub" id="reportCaption">All companies · All dates</div></div>
+    <div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap"><button id="csvBtn" class="secondary">Download Excel (CSV)</button><button id="printBtn">Print / Save PDF</button></div>
+  </div>
+  <div class="tablewrap" style="margin-top:12px">
+    <table><thead id="tableHead"></thead><tbody id="tableBody"><tr><td class="empty" colspan="8">Pehle WhatsApp TXT file upload karein.</td></tr></tbody></table>
+  </div>
+</section>
+
+<section class="card">
+  <h2>5. Fee Bill Details</h2>
+  <p class="sub">Neeche selected company aur date ke matching fee bill records dikhte hain.</p>
+  <div class="tablewrap"><table><thead><tr><th>Date</th><th>Time</th><th>Employee</th><th>Company</th><th>Fee Bill Number</th></tr></thead><tbody id="detailBody"><tr><td class="empty" colspan="5">No data</td></tr></tbody></table></div>
+</section>
+<p class="note">Counting rule: message mein fee bill reference (jaise P... number) aur company code milne par ek record count hota hai. Same fee bill number dobara aaye to duplicate count nahi hota. “You” ko Salim Ahmad dikhaya jata hai. Unknown/unsupported company ko OTHER mein rakha jata hai.</p>
+</main>
+<footer>Fee Bill Counter · Free browser-based tool · Your chat stays on your device</footer>
+
+<script>
+const COMPANIES=["NIA","NIC","OIC","USGI","QBE","OTHER"];
+let records=[],selectedCompany="ALL",sourceName="";
+const $=id=>document.getElementById(id);
+function setStatus(msg,cls=""){ $("status").className="status "+cls; $("status").textContent=msg; }
+function parseDate(s){
+  let m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/); if(!m)return "";
+  let y=Number(m[3]); if(y<100)y+=2000;
+  return `${y}-${String(m[2]).padStart(2,"0")}-${String(m[1]).padStart(2,"0")}`;
+}
+function companyOf(body){
+  const upper=body.toUpperCase();
+  // Prefer explicit insurer tokens in the message body.
+  for(const c of ["NIA","NIC","OIC","USGI","QBE"]) {
+    if(new RegExp(`(^|[^A-Z])${c}([^A-Z]|$)`).test(upper)) return c;
+  }
+  return "OTHER";
+}
+function parseChat(text){
+  const lines=text.replace(/^\uFEFF/,"").split(/\r?\n/);
+  const parsed=[]; const seen=new Set();
+  // WhatsApp Android/iOS export: [date, time] sender: message
+  const re=/^\[?(\d{1,2}\/\d{1,2}\/\d{2,4}),?\s+(\d{1,2}:\d{2}(?::\d{2})?\s*(?:AM|PM)?)\]?\s+([^:]+):\s*(.*)$/i;
+  for(const line of lines){
+    const m=line.match(re); if(!m)continue;
+    const date=parseDate(m[1]); if(!date)continue;
+    const sender=m[3].trim(); const body=m[4].trim();
+    if(/this message was deleted|media omitted|<attached:/i.test(body))continue;
+    // A fee bill entry normally includes a P-number such as P2627030934.
+    const bill=(body.match(/\bP\d{7,}\b/i)||[])[0];
+    if(!bill)continue;
+    const company=companyOf(body);
+    const key=bill.toUpperCase();
+    if(seen.has(key))continue;
+    seen.add(key);
+    let employee=sender==="You"?"Salim Ahmad":sender;
+    parsed.push({date,time:m[2].trim(),employee,company,bill:bill.toUpperCase()});
+  }
+  return parsed;
+}
+function filtered(){
+  const from=$("fromDate").value,to=$("toDate").value,q=$("employeeSearch").value.trim().toLowerCase();
+  return records.filter(r=>(selectedCompany==="ALL"||r.company===selectedCompany)&&(!from||r.date>=from)&&(!to||r.date<=to)&&(!q||r.employee.toLowerCase().includes(q)));
+}
+function render(){
+  const data=filtered(), companies=selectedCompany==="ALL"?COMPANIES:[selectedCompany];
+  const names=[...new Set(data.map(r=>r.employee))].sort((a,b)=>a.localeCompare(b));
+  const totals=names.map(name=>({name,counts:Object.fromEntries(companies.map(c=>[c,data.filter(r=>r.employee===name&&r.company===c).length])),total:data.filter(r=>r.employee===name).length}));
+  totals.sort((a,b)=>b.total-a.total||a.name.localeCompare(b.name));
+  $("totalBills").textContent=data.length;
+  $("totalEmployees").textContent=names.length;
+  $("topEmployee").textContent=totals.length&&totals[0].total?totals[0].name:"—";
+  $("selectedCompany").textContent=selectedCompany==="ALL"?"All":selectedCompany;
+  const dateText=$("fromDate").value||$("toDate").value?`${$("fromDate").value||"Start"} to ${$("toDate").value||"Today"}`:"All dates";
+  $("reportCaption").textContent=`${selectedCompany==="ALL"?"All companies":selectedCompany} · ${dateText}`;
+  const head=$("tableHead");
+  head.innerHTML="<tr><th>Employee</th>"+(selectedCompany==="ALL"?COMPANIES.map(c=>`<th>${c}</th>`).join(""):"")+ "<th>Total</th></tr>";
+  const body=$("tableBody");
+  if(!totals.length){body.innerHTML=`<tr><td class="empty" colspan="${selectedCompany==="ALL"?8:2}">${records.length?"Is filter mein koi record nahi mila.":"Pehle WhatsApp TXT file upload karein."}</td></tr>`;}
+  else body.innerHTML=totals.map(t=>`<tr><td><strong>${escapeHtml(t.name)}</strong></td>${selectedCompany==="ALL"?COMPANIES.map(c=>`<td class="num">${t.counts[c]||0}</td>`).join(""):""}<td class="num"><span class="pill">${t.total}</span></td></tr>`).join("")+`<tr><td><strong>GRAND TOTAL</strong></td>${selectedCompany==="ALL"?COMPANIES.map(c=>`<td class="num">${data.filter(r=>r.company===c).length}</td>`).join(""):""}<td class="num">${data.length}</td></tr>`;
+  const db=$("detailBody");
+  if(!data.length)db.innerHTML='<tr><td class="empty" colspan="5">No matching records</td></tr>';
+  else db.innerHTML=[...data].sort((a,b)=>a.date.localeCompare(b.date)||a.time.localeCompare(b.time)).map(r=>`<tr><td>${r.date}</td><td>${escapeHtml(r.time)}</td><td>${escapeHtml(r.employee)}</td><td><span class="pill">${r.company}</span></td><td>${r.bill}</td></tr>`).join("");
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+$("fileInput").addEventListener("change",async e=>{
+ const f=e.target.files[0];if(!f)return;
+ try{const txt=await f.text();records=parseChat(txt);sourceName=f.name;
+ setStatus(`${f.name} loaded. ${records.length} unique fee bill records found.`,records.length?"success":"error");
+ if(!records.length)setStatus("File read hui, lekin fee bill records nahi mile. WhatsApp export TXT format check karein.","error");
+ render();}catch(err){setStatus("File read nahi ho paayi. Dobara try karein.","error");}
+});
+document.querySelectorAll("[data-company]").forEach(b=>b.addEventListener("click",()=>{
+ selectedCompany=b.dataset.company;
+ document.querySelectorAll("[data-company]").forEach(x=>{x.classList.toggle("active",x===b);x.classList.toggle("secondary",x!==b);});
+ render();
+}));
+["fromDate","toDate","employeeSearch"].forEach(id=>$(id).addEventListener("input",render));
+$("clearFilters").onclick=()=>{$("fromDate").value="";$("toDate").value="";$("employeeSearch").value="";render();};
+$("printBtn").onclick=()=>window.print();
+$("csvBtn").onclick=()=>{
+ const data=filtered();let rows=[["Employee",...(selectedCompany==="ALL"?COMPANIES:[]),"Total"]];
+ const names=[...new Set(data.map(r=>r.employee))].sort();
+ for(const n of names){const mine=data.filter(r=>r.employee===n);rows.push([n,...(selectedCompany==="ALL"?COMPANIES.map(c=>mine.filter(x=>x.company===c).length):[]),mine.length]);}
+ rows.push(["GRAND TOTAL",...(selectedCompany==="ALL"?COMPANIES.map(c=>data.filter(x=>x.company===c).length):[]),data.length]);
+ const csv=rows.map(row=>row.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\r\n");
+ const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"});
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="fee-bill-report.csv";a.click();URL.revokeObjectURL(a.href);
+};
+$("demoBtn").onclick=()=>{
+ const demo=`[12/22/26, 11:06:09 AM] Aasif Malik: 31030031260390023960 - NIA - P2627030946
+[12/22/26, 12:02:47 PM] Amit Negi: 98000031260391299484-NIA-P2627030959
+[12/22/26, 12:23:32 PM] Reena: 55040131260190000175 - NIA - P2627030968
+[12/22/26, 12:44:17 PM] You: 80000031260390102272 - NIA - P2627030977
+[12/22/26, 1:08:17 PM] You: 351500312691324579 - NIC - P2627030988`;
+ records=parseChat(demo);setStatus("Demo data loaded. Apni asli TXT file upload karne par ye replace ho jayega.","success");render();
+};
+render();
+</script>
+</body>
+</html>
